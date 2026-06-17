@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>每日习惯打卡</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
+    background: linear-gradient(170deg, #1a1a3e 0%, #5c4070 20%, #b06d6a 40%, #e8a452 60%, #fae3b5 80%, #fef5d5 100%) fixed;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 40px 16px 80px;
+    color: #1a1a2e;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.15);
+    z-index: 0;
+  }
+  .container {
+    width: 100%;
+    max-width: 480px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+  .header h1 {
+    font-size: 22px;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: 3px;
+    text-shadow: 0 2px 12px rgba(0,0,0,0.25);
+  }
+  .header .date {
+    font-size: 14px;
+    color: rgba(255,255,255,0.7);
+    margin-top: 6px;
+    text-shadow: 0 1px 6px rgba(0,0,0,0.15);
+  }
+
+  .progress-card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 20px 24px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .progress-ring {
+    position: relative;
+    width: 60px;
+    height: 60px;
+    flex-shrink: 0;
+  }
+  .progress-ring svg { transform: rotate(-90deg); }
+  .progress-ring .bg { fill: none; stroke: #eee; stroke-width: 5; }
+  .progress-ring .fg {
+    fill: none;
+    stroke: #5b6abf;
+    stroke-width: 5;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.5s ease;
+  }
+  .progress-ring .center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 700;
+    color: #5b6abf;
+  }
+  .progress-info { flex: 1; }
+  .progress-info .label {
+    font-size: 14px;
+    color: #8e8ea0;
+    margin-bottom: 2px;
+  }
+  .progress-info .count {
+    font-size: 20px;
+    font-weight: 700;
+    color: #1a1a2e;
+  }
+  .progress-info .count span { color: #5b6abf; }
+  .progress-info .sub {
+    font-size: 13px;
+    color: #b0b0c0;
+    margin-top: 2px;
+  }
+
+  .habit-list { display: flex; flex-direction: column; gap: 10px; }
+  .habit-item {
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.05);
+    transition: all 0.2s ease;
+    position: relative;
+  }
+  .habit-item:hover { box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+  .habit-item label {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 20px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .habit-item input { display: none; }
+
+  .check-box {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 2px solid #d0d0dd;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.25s ease;
+    position: relative;
+  }
+  .check-box svg {
+    opacity: 0;
+    transform: scale(0);
+    transition: all 0.25s ease;
+  }
+  .habit-item input:checked + .check-box {
+    background: #5b6abf;
+    border-color: #5b6abf;
+  }
+  .habit-item input:checked + .check-box svg {
+    opacity: 1;
+    transform: scale(1);
+  }
+  .habit-item .emoji { font-size: 20px; flex-shrink: 0; }
+  .habit-item .name {
+    font-size: 15px;
+    font-weight: 500;
+    color: #1a1a2e;
+    transition: color 0.25s ease;
+    flex: 1;
+  }
+  .habit-item input:checked ~ .name {
+    color: #b0b0c0;
+    text-decoration: line-through;
+  }
+
+  .habit-item .delete-btn {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: #d0d0dd;
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    opacity: 0;
+    margin-right: 8px;
+    flex-shrink: 0;
+  }
+  .habit-item:hover .delete-btn { opacity: 1; }
+  .habit-item .delete-btn:hover {
+    background: #fee2e2;
+    color: #ef4444;
+  }
+
+  .add-card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 14px 18px;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.05);
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .add-card input {
+    flex: 1;
+    border: 1.5px solid #e0e0ec;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 14px;
+    outline: none;
+    font-family: inherit;
+    transition: border-color 0.2s;
+  }
+  .add-card input:focus { border-color: #5b6abf; }
+  .add-card input::placeholder { color: #c0c0d0; }
+  .add-card button {
+    background: #5b6abf;
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.2s;
+    font-family: inherit;
+  }
+  .add-card button:hover { background: #4a59b0; }
+
+  .done-banner {
+    text-align: center;
+    margin-top: 28px;
+    padding: 18px 20px;
+    background: linear-gradient(135deg, #e8ecff, #f0e6ff);
+    border-radius: 14px;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: all 0.4s ease;
+    font-size: 15px;
+    font-weight: 500;
+    color: #5b6abf;
+  }
+  .done-banner.show { opacity: 1; transform: translateY(0); }
+
+  .footer {
+    text-align: center;
+    margin-top: 24px;
+  }
+  .reset-btn {
+    background: none;
+    border: none;
+    color: #c0c0d0;
+    font-size: 13px;
+    cursor: pointer;
+    padding: 6px 12px;
+    border-radius: 8px;
+    transition: all 0.2s;
+  }
+  .reset-btn:hover { background: #eee; color: #8e8ea0; }
+
+  @media (max-width: 400px) {
+    body { padding: 24px 12px 60px; }
+    .progress-card { padding: 16px 18px; }
+    .habit-item label { padding: 14px 16px; }
+    .add-card { padding: 12px 14px; }
+    .add-card button { padding: 10px 14px; font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container" id="app">
+  <div class="header">
+    <h1>每日习惯</h1>
+    <div class="date" id="dateDisplay"></div>
+  </div>
+
+  <div class="progress-card">
+    <div class="progress-ring">
+      <svg width="60" height="60" viewBox="0 0 60 60">
+        <circle class="bg" cx="30" cy="30" r="24"/>
+        <circle class="fg" id="progressCircle" cx="30" cy="30" r="24"
+          stroke-dasharray="150.8" stroke-dashoffset="150.8"/>
+      </svg>
+      <div class="center" id="progressPercent">0%</div>
+    </div>
+    <div class="progress-info">
+      <div class="label">今日完成</div>
+      <div class="count"><span id="doneCount">0</span> / <span id="totalCount">5</span></div>
+      <div class="sub" id="progressText">新的一天，加油！</div>
+    </div>
+  </div>
+
+  <div class="habit-list" id="habitList"></div>
+
+  <div class="add-card">
+    <input type="text" id="addInput" placeholder="输入新习惯名称…" maxlength="30">
+    <button id="addBtn">添加</button>
+  </div>
+
+  <div class="done-banner" id="doneBanner">🎉 全部完成！今天也很棒！</div>
+
+  <div class="footer">
+    <button class="reset-btn" id="resetBtn">重置今日</button>
+  </div>
+</div>
+
+<script>
+  const DEFAULT_HABITS = [
+    { emoji: '✍️', name: '手写每日任务' },
+    { emoji: '💧', name: '喝水' },
+    { emoji: '🏋️', name: '深蹲' },
+    { emoji: '📖', name: '读文献' },
+    { emoji: '💌', name: '给爱人发中文信息' },
+  ];
+
+  const DATA_KEY = 'dailyHabitsData';
+  const CONFIG_KEY = 'dailyHabitsConfig';
+
+  function getToday() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+  }
+
+  function loadHabits() {
+    const raw = localStorage.getItem(CONFIG_KEY);
+    return raw ? JSON.parse(raw) : null;
+  }
+
+  function saveHabits(list) {
+    localStorage.setItem(CONFIG_KEY, JSON.stringify(list));
+  }
+
+  let HABITS = loadHabits();
+  if (!HABITS) {
+    HABITS = DEFAULT_HABITS.map(h => ({ emoji: h.emoji, name: h.name }));
+    saveHabits(HABITS);
+  }
+
+  function loadData() {
+    const raw = localStorage.getItem(DATA_KEY);
+    return raw ? JSON.parse(raw) : {};
+  }
+
+  function saveData(data) {
+    localStorage.setItem(DATA_KEY, JSON.stringify(data));
+  }
+
+  function getTodayData(data) {
+    const today = getToday();
+    if (!data[today]) {
+      data[today] = new Array(HABITS.length).fill(false);
+    } else if (data[today].length < HABITS.length) {
+      while (data[today].length < HABITS.length) data[today].push(false);
+    }
+    return { today, states: data[today] };
+  }
+
+  function formatDate(dateStr) {
+    const d = new Date(dateStr + 'T00:00:00');
+    const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+    const m = d.getMonth() + 1;
+    const day = d.getDate();
+    const wd = weekdays[d.getDay()];
+    return m + '月' + day + '日 星期' + wd;
+  }
+
+  function circumference(r) { return 2 * Math.PI * r; }
+
+  function render() {
+    const data = loadData();
+    const { today, states } = getTodayData(data);
+    const total = states.length;
+    const done = states.filter(Boolean).length;
+    const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+    document.getElementById('dateDisplay').textContent = formatDate(today);
+
+    const r = 24;
+    const circ = circumference(r);
+    const circle = document.getElementById('progressCircle');
+    circle.setAttribute('stroke-dasharray', circ);
+    circle.setAttribute('stroke-dashoffset', circ - (pct / 100) * circ);
+    document.getElementById('progressPercent').textContent = pct + '%';
+    document.getElementById('doneCount').textContent = done;
+    document.getElementById('totalCount').textContent = total;
+
+    const msgs = ['新的一天，加油！', '好的开始！', '继续努力！', '快过半了！', '就差一点！', '全部完成！今天也很棒！'];
+    document.getElementById('progressText').textContent = msgs[Math.min(done, 5)];
+
+    const list = document.getElementById('habitList');
+    list.innerHTML = '';
+    HABITS.forEach((h, i) => {
+      const item = document.createElement('div');
+      item.className = 'habit-item';
+      const checked = i < states.length && states[i] ? 'checked' : '';
+      item.innerHTML =
+        '<label>' +
+          '<input type="checkbox" data-index="' + i + '" ' + checked + '>' +
+          '<span class="check-box">' +
+            '<svg width="14" height="14" viewBox="0 0 14 14" fill="none">' +
+              '<path d="M2 7.5L5.5 11L12 3" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+            '</svg>' +
+          '</span>' +
+          '<span class="emoji">' + h.emoji + '</span>' +
+          '<span class="name">' + h.name + '</span>' +
+        '</label>' +
+        '<button class="delete-btn" data-index="' + i + '" title="删除">✕</button>';
+
+      item.querySelector('input').addEventListener('change', function() {
+        const data2 = loadData();
+        const { today: t2, states: s2 } = getTodayData(data2);
+        s2[parseInt(this.dataset.index)] = this.checked;
+        data2[t2] = s2;
+        saveData(data2);
+        render();
+      });
+
+      item.querySelector('.delete-btn').addEventListener('click', function(e) {
+        e.stopPropagation();
+        const idx = parseInt(this.dataset.index);
+        const name = HABITS[idx].name;
+        if (!confirm('确定删除「' + name + '」吗？')) return;
+        HABITS.splice(idx, 1);
+        saveHabits(HABITS);
+        const data2 = loadData();
+        const today2 = getToday();
+        if (data2[today2]) {
+          data2[today2].splice(idx, 1);
+          saveData(data2);
+        }
+        render();
+      });
+
+      list.appendChild(item);
+    });
+
+    const banner = document.getElementById('doneBanner');
+    banner.classList.toggle('show', done === total && total > 0);
+  }
+
+  document.getElementById('addBtn').addEventListener('click', addHabit);
+  document.getElementById('addInput').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') addHabit();
+  });
+
+  function addHabit() {
+    const input = document.getElementById('addInput');
+    const val = input.value.trim();
+    if (!val) return;
+    HABITS.push({ emoji: '✅', name: val });
+    saveHabits(HABITS);
+    const data = loadData();
+    const today = getToday();
+    if (data[today]) {
+      data[today].push(false);
+      saveData(data);
+    }
+    input.value = '';
+    input.focus();
+    render();
+  }
+
+  document.getElementById('resetBtn').addEventListener('click', function() {
+    if (!confirm('确定要重置今天的所有打卡吗？')) return;
+    const data = loadData();
+    data[getToday()] = new Array(HABITS.length).fill(false);
+    saveData(data);
+    render();
+  });
+
+  render();
+</script>
+</body>
+</html>
