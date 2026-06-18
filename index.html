@@ -31,7 +31,7 @@
 
   .header {
     text-align: center;
-    margin-bottom: 32px;
+    margin-bottom: 24px;
   }
   .header h1 {
     font-size: 22px;
@@ -46,6 +46,37 @@
     margin-top: 6px;
     text-shadow: 0 1px 6px rgba(0,0,0,0.15);
   }
+
+  .tab-bar {
+    display: flex;
+    gap: 0;
+    margin-bottom: 24px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 12px;
+    padding: 4px;
+    backdrop-filter: blur(8px);
+  }
+  .tab-bar button {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: rgba(255,255,255,0.6);
+    padding: 10px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s;
+    font-family: inherit;
+  }
+  .tab-bar button.active {
+    background: #fff;
+    color: #5b6abf;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+
+  .view { display: block; }
+  .view.hidden { display: none; }
 
   .progress-card {
     background: #fff;
@@ -249,12 +280,68 @@
   }
   .reset-btn:hover { background: #eee; color: #8e8ea0; }
 
+  .history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .history-item {
+    background: #fff;
+    border-radius: 14px;
+    padding: 16px 20px;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.05);
+  }
+  .history-item .h-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .history-item .h-date {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1a1a2e;
+  }
+  .history-item .h-count {
+    font-size: 13px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+  .history-item .h-count.good { background: #e8f5e9; color: #2e7d32; }
+  .history-item .h-count.ok { background: #fff3e0; color: #e65100; }
+  .history-item .h-count.bad { background: #fbe9e7; color: #c62828; }
+  .history-item .h-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .history-item .h-tag {
+    font-size: 12px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .history-item .h-tag.done { background: #e8f5e9; color: #2e7d32; }
+  .history-item .h-tag.missed { background: #f5f5f5; color: #9e9e9e; }
+  .history-empty {
+    text-align: center;
+    color: rgba(255,255,255,0.6);
+    padding: 60px 20px;
+    font-size: 14px;
+    line-height: 1.8;
+  }
+  .history-empty .icon { font-size: 36px; display: block; margin-bottom: 12px; }
+
   @media (max-width: 400px) {
     body { padding: 24px 12px 60px; }
     .progress-card { padding: 16px 18px; }
     .habit-item label { padding: 14px 16px; }
     .add-card { padding: 12px 14px; }
     .add-card button { padding: 10px 14px; font-size: 13px; }
+    .history-item { padding: 14px 16px; }
   }
 </style>
 </head>
@@ -266,33 +353,46 @@
     <div class="date" id="dateDisplay"></div>
   </div>
 
-  <div class="progress-card">
-    <div class="progress-ring">
-      <svg width="60" height="60" viewBox="0 0 60 60">
-        <circle class="bg" cx="30" cy="30" r="24"/>
-        <circle class="fg" id="progressCircle" cx="30" cy="30" r="24"
-          stroke-dasharray="150.8" stroke-dashoffset="150.8"/>
-      </svg>
-      <div class="center" id="progressPercent">0%</div>
+  <div class="tab-bar">
+    <button class="tab-btn active" data-tab="today">今日</button>
+    <button class="tab-btn" data-tab="history">历史</button>
+  </div>
+
+  <!-- Today View -->
+  <div id="todayView" class="view">
+    <div class="progress-card">
+      <div class="progress-ring">
+        <svg width="60" height="60" viewBox="0 0 60 60">
+          <circle class="bg" cx="30" cy="30" r="24"/>
+          <circle class="fg" id="progressCircle" cx="30" cy="30" r="24"
+            stroke-dasharray="150.8" stroke-dashoffset="150.8"/>
+        </svg>
+        <div class="center" id="progressPercent">0%</div>
+      </div>
+      <div class="progress-info">
+        <div class="label">今日完成</div>
+        <div class="count"><span id="doneCount">0</span> / <span id="totalCount">5</span></div>
+        <div class="sub" id="progressText">新的一天，加油！</div>
+      </div>
     </div>
-    <div class="progress-info">
-      <div class="label">今日完成</div>
-      <div class="count"><span id="doneCount">0</span> / <span id="totalCount">5</span></div>
-      <div class="sub" id="progressText">新的一天，加油！</div>
+
+    <div class="habit-list" id="habitList"></div>
+
+    <div class="add-card">
+      <input type="text" id="addInput" placeholder="输入新习惯名称…" maxlength="30">
+      <button id="addBtn">添加</button>
+    </div>
+
+    <div class="done-banner" id="doneBanner">🎉 全部完成！今天也很棒！</div>
+
+    <div class="footer">
+      <button class="reset-btn" id="resetBtn">重置今日</button>
     </div>
   </div>
 
-  <div class="habit-list" id="habitList"></div>
-
-  <div class="add-card">
-    <input type="text" id="addInput" placeholder="输入新习惯名称…" maxlength="30">
-    <button id="addBtn">添加</button>
-  </div>
-
-  <div class="done-banner" id="doneBanner">🎉 全部完成！今天也很棒！</div>
-
-  <div class="footer">
-    <button class="reset-btn" id="resetBtn">重置今日</button>
+  <!-- History View -->
+  <div id="historyView" class="view hidden">
+    <div class="history-list" id="historyList"></div>
   </div>
 </div>
 
@@ -432,6 +532,70 @@
     const banner = document.getElementById('doneBanner');
     banner.classList.toggle('show', done === total && total > 0);
   }
+
+  function renderHistory() {
+    const data = loadData();
+    const list = document.getElementById('historyList');
+    list.innerHTML = '';
+
+    // Collect all dates with data, sorted newest first
+    const dates = Object.keys(data).sort().reverse();
+    if (dates.length === 0) {
+      list.innerHTML = '<div class="history-empty"><span class="icon">📋</span>暂无记录<br>开始打卡后会自动记录</div>';
+      return;
+    }
+
+    dates.forEach(function(dateStr) {
+      const states = data[dateStr];
+      if (!states || states.length === 0) return;
+      const total = HABITS.length;
+      // Trim to current habits count
+      const limited = states.slice(0, total);
+      const done = limited.filter(Boolean).length;
+      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+      const item = document.createElement('div');
+      item.className = 'history-item';
+
+      let badgeClass = 'bad';
+      let label = done + '/' + total;
+      if (pct >= 80) { badgeClass = 'good'; label = '✅ ' + done + '/' + total; }
+      else if (pct >= 50) { badgeClass = 'ok'; label = '👍 ' + done + '/' + total; }
+      else { badgeClass = 'bad'; label = '👎 ' + done + '/' + total; }
+
+      var tagsHtml = '';
+      for (var j = 0; j < Math.min(limited.length, total); j++) {
+        var h = HABITS[j];
+        if (limited[j]) {
+          tagsHtml += '<span class="h-tag done">' + h.emoji + ' ' + h.name + '</span>';
+        } else {
+          tagsHtml += '<span class="h-tag missed">' + h.emoji + ' ' + h.name + '</span>';
+        }
+      }
+
+      item.innerHTML =
+        '<div class="h-top">' +
+          '<span class="h-date">' + formatDate(dateStr) + '</span>' +
+          '<span class="h-count ' + badgeClass + '">' + label + '</span>' +
+        '</div>' +
+        '<div class="h-tags">' + tagsHtml + '</div>';
+
+      list.appendChild(item);
+    });
+  }
+
+  // Tab switching
+  var tabBtns = document.querySelectorAll('.tab-btn');
+  tabBtns.forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      tabBtns.forEach(function(b) { b.classList.remove('active'); });
+      this.classList.add('active');
+      var tab = this.dataset.tab;
+      document.getElementById('todayView').classList.toggle('hidden', tab !== 'today');
+      document.getElementById('historyView').classList.toggle('hidden', tab !== 'history');
+      if (tab === 'history') renderHistory();
+    });
+  });
 
   document.getElementById('addBtn').addEventListener('click', addHabit);
   document.getElementById('addInput').addEventListener('keydown', function(e) {
